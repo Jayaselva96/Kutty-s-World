@@ -1,0 +1,9 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  font-family: system-ui, -apple-system, 'Noto Sans Tamil', sans-serif;
+  background-color: #FFFDF9;
+  color: #1F2937;
+}

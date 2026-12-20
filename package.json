@@ -1,0 +1,23 @@
+{
+  "name": "kutty-world",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Kutty's World - Little Hearts, Big Discoveries! Bilingual Tamil & English educational platform for children aged 1-6",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace=@kutty-world/web",
+    "dev:backend": "npm run dev --workspace=@kutty-world/backend",
+    "dev:admin": "npm run dev --workspace=@kutty-world/admin",
+    "dev:mobile": "npm run start --workspace=@kutty-world/mobile",
+    "build": "npm run build --workspaces --if-present",
+    "build:packages": "npm run build --workspace=@kutty-world/shared-types && npm run build --workspace=@kutty-world/shared-content && npm run build --workspace=@kutty-world/api-client",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
+}
