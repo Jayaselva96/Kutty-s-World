@@ -2,15 +2,26 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import type { DisplayLanguage } from '@/data/homepageData';
 
-const NAV_ITEMS = [
-  { href: '/home', label: 'Home', ta: 'முகப்பு', icon: '🏠' },
-  { href: '/learn/tamil', label: 'Tamil', ta: 'தமிழ்', icon: 'அ' },
-  { href: '/learn/english', label: 'English', ta: 'ஆங்கிலம்', icon: 'A' },
-  { href: '/songs', label: 'Songs', ta: 'பாடல்', icon: '🎵' },
-  { href: '/stories', label: 'Stories', ta: 'கதை', icon: '📖' },
-  { href: '/games', label: 'Games', ta: 'விளையாட்டு', icon: '🎮' },
+const DESKTOP_NAV = [
+  { href: '/home', en: 'Home', ta: 'முகப்பு', icon: '🏠' },
+  { href: '/learn/tamil', en: 'Tamil Learning', ta: 'தமிழ்', icon: 'அ' },
+  { href: '/learn/english', en: 'English Learning', ta: 'ஆங்கிலம்', icon: 'A' },
+  { href: '/stories', en: 'Stories', ta: 'கதைகள்', icon: '📖' },
+  { href: '/songs', en: 'Songs', ta: 'பாடல்கள்', icon: '🎵' },
+  { href: '/games', en: 'Games', ta: 'விளையாட்டு', icon: '🎮' },
+  { href: '/vocabulary', en: 'Vocabulary', ta: 'சொற்கள்', icon: '🍎' },
+];
+
+const MOBILE_BOTTOM_NAV = [
+  { href: '/home', label: 'Home', icon: '🏠' },
+  { href: '/learn/tamil', label: 'Tamil', icon: 'அ' },
+  { href: '/learn/english', label: 'English', icon: 'A' },
+  { href: '/stories', label: 'Stories', icon: '📖' },
+  { href: '/songs', label: 'Songs', icon: '🎵' },
+  { href: '/games', label: 'Games', icon: '🎮' },
 ];
 
 export function AppShell({
@@ -19,20 +30,56 @@ export function AppShell({
   children,
   showBack = false,
   backHref = '/home',
+  language,
+  onLanguageChange,
+  fullWidth = false,
 }: {
   title?: string;
   subtitle?: string;
   children: ReactNode;
   showBack?: boolean;
   backHref?: string;
+  language?: DisplayLanguage;
+  onLanguageChange?: (lang: DisplayLanguage) => void;
+  fullWidth?: boolean;
 }) {
   const pathname = usePathname();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [internalLang, setInternalLang] = useState<DisplayLanguage>('both');
+
+  const activeLang = language ?? internalLang;
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem('kutty-display-lang');
+      if (saved === 'en' || saved === 'ta' || saved === 'both') {
+        if (onLanguageChange) {
+          onLanguageChange(saved);
+        } else {
+          setInternalLang(saved);
+        }
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleLangSwitch = (next: DisplayLanguage) => {
+    setInternalLang(next);
+    if (onLanguageChange) onLanguageChange(next);
+    try {
+      window.localStorage.setItem('kutty-display-lang', next);
+    } catch {
+      // Ignore storage access errors
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-pastelSky via-[#FFFDF9] to-pastelMint pb-24">
-      <header className="sticky top-0 z-30 border-b border-white/70 bg-white/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-3">
+    <div className="min-h-screen bg-gradient-to-b from-pastelSky/80 via-[#FFFDF9] to-pastelMint/70 pb-20 md:pb-0">
+      <header className="sticky top-0 z-40 border-b border-white/80 bg-white/90 shadow-sm backdrop-blur-md">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
+          <div className="flex items-center gap-2.5">
             {showBack && (
               <Link
                 href={backHref}
@@ -42,68 +89,200 @@ export function AppShell({
                 ←
               </Link>
             )}
-            <Link href="/home" className="flex items-center gap-2">
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-kuttySun to-kuttyCoral text-xl shadow-sm">
+            <Link href="/home" className="flex items-center gap-2.5">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-kuttySun to-kuttyCoral text-xl shadow-sm">
                 🐘
               </span>
               <div className="leading-tight">
-                <p className="text-base font-extrabold text-gray-900">Kutty&apos;s World</p>
-                <p className="text-[11px] font-semibold text-kuttyTeal">Little Hearts, Big Discoveries!</p>
+                <p className="text-base font-black tracking-tight text-gray-900">
+                  Kutty&apos;s World
+                </p>
+                <p className="text-[11px] font-bold text-kuttyTeal">
+                  குட்டீஸ் உலகம்
+                </p>
               </div>
             </Link>
           </div>
 
+          <nav
+            aria-label="Primary Navigation"
+            className="hidden items-center gap-1 lg:flex"
+          >
+            {DESKTOP_NAV.map((item) => {
+              const active =
+                pathname === item.href ||
+                (item.href !== '/home' && pathname.startsWith(item.href + '/'));
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`rounded-full px-3 py-1.5 text-xs font-extrabold transition ${
+                    active
+                      ? 'bg-pastelSky text-kuttyTeal shadow-sm'
+                      : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+                  }`}
+                >
+                  {activeLang === 'ta' ? item.ta : item.en}
+                </Link>
+              );
+            })}
+          </nav>
+
           <div className="flex items-center gap-2">
-            <Link
-              href="/premium"
-              className="rounded-full bg-kuttySun px-3.5 py-1.5 text-xs font-extrabold text-gray-900 shadow-sm transition hover:brightness-95"
+            <div
+              role="group"
+              aria-label="Language selector"
+              className="hidden items-center rounded-full border border-sky-100 bg-pastelSky/60 p-0.5 sm:flex"
             >
-              ⭐ Premium
-            </Link>
-            <Link
-              href="/parent"
-              className="rounded-full bg-pastelLavender px-3 py-1.5 text-xs font-bold text-purple-800 transition hover:bg-purple-100"
-            >
-              Parent
-            </Link>
+              {(
+                [
+                  { id: 'both', label: 'EN/த' },
+                  { id: 'en', label: 'EN' },
+                  { id: 'ta', label: 'தமிழ்' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handleLangSwitch(opt.id)}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold transition ${
+                    activeLang === opt.id
+                      ? 'bg-white text-kuttyTeal shadow-sm'
+                      : 'text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
             <Link
               href="/profile"
-              className="flex h-9 w-9 items-center justify-center rounded-full bg-pastelMint text-base shadow-sm"
-              aria-label="Child Profile"
+              className="hidden rounded-full bg-kuttyCoral px-3.5 py-1.5 text-xs font-extrabold text-white shadow-sm transition hover:brightness-95 sm:inline-flex"
             >
-              😊
+              {activeLang === 'ta' ? 'உள்நுழைக' : 'Login / Register'}
             </Link>
+
+            <button
+              type="button"
+              onClick={() => setMenuOpen((prev) => !prev)}
+              aria-label="Toggle navigation menu"
+              aria-expanded={menuOpen}
+              className="flex h-10 w-10 items-center justify-center rounded-2xl bg-pastelSky text-lg font-bold text-gray-800 shadow-sm lg:hidden"
+            >
+              {menuOpen ? '✕' : '☰'}
+            </button>
           </div>
         </div>
+
+        {menuOpen && (
+          <div className="border-t border-gray-100 bg-white px-4 py-4 shadow-lg lg:hidden">
+            <div className="mb-3 flex items-center justify-between gap-2 sm:hidden">
+              <span className="text-xs font-bold text-gray-500">Language / மொழி</span>
+              <div className="flex items-center rounded-full border border-sky-100 bg-pastelSky/60 p-0.5">
+                {(
+                  [
+                    { id: 'both', label: 'EN/த' },
+                    { id: 'en', label: 'EN' },
+                    { id: 'ta', label: 'தமிழ்' },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => handleLangSwitch(opt.id)}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-extrabold transition ${
+                      activeLang === opt.id
+                        ? 'bg-white text-kuttyTeal shadow-sm'
+                        : 'text-gray-600'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              {DESKTOP_NAV.map((item) => {
+                const active = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMenuOpen(false)}
+                    className={`flex items-center gap-2 rounded-2xl px-3 py-2.5 text-sm font-bold transition ${
+                      active
+                        ? 'bg-pastelSky text-kuttyTeal'
+                        : 'bg-gray-50 text-gray-700 hover:bg-pastelPeach/60'
+                    }`}
+                  >
+                    <span>{item.icon}</span>
+                    <span>{activeLang === 'ta' ? item.ta : item.en}</span>
+                  </Link>
+                );
+              })}
+            </div>
+
+            <div className="mt-3 flex gap-2">
+              <Link
+                href="/profile"
+                onClick={() => setMenuOpen(false)}
+                className="flex-1 rounded-2xl bg-kuttyCoral px-4 py-2.5 text-center text-sm font-extrabold text-white shadow-sm"
+              >
+                {activeLang === 'ta' ? 'உள்நுழைக / பதிவு' : 'Login / Register'}
+              </Link>
+              <Link
+                href="/parent"
+                onClick={() => setMenuOpen(false)}
+                className="rounded-2xl bg-pastelLavender px-4 py-2.5 text-center text-sm font-extrabold text-purple-800"
+              >
+                {activeLang === 'ta' ? 'பெற்றோர்' : 'Parent'}
+              </Link>
+            </div>
+          </div>
+        )}
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6">
+      <main className={fullWidth ? '' : 'mx-auto max-w-6xl px-4 py-6'}>
         {(title || subtitle) && (
-          <div className="mb-6">
-            {title && <h1 className="text-2xl font-extrabold text-gray-900 md:text-3xl">{title}</h1>}
-            {subtitle && <p className="mt-1 text-sm font-medium text-gray-600 md:text-base">{subtitle}</p>}
+          <div className={fullWidth ? 'mx-auto max-w-7xl px-4 pt-6' : 'mb-6'}>
+            {title && (
+              <h1 className="text-2xl font-black text-gray-900 md:text-3xl">
+                {title}
+              </h1>
+            )}
+            {subtitle && (
+              <p className="mt-1 text-sm font-semibold text-gray-600 md:text-base">
+                {subtitle}
+              </p>
+            )}
           </div>
         )}
         {children}
       </main>
 
       <nav
-        aria-label="Main Navigation"
-        className="fixed bottom-0 left-0 right-0 z-30 border-t border-gray-100 bg-white/95 backdrop-blur-md"
+        aria-label="Mobile Navigation"
+        className="fixed bottom-0 left-0 right-0 z-30 border-t border-gray-100 bg-white/95 backdrop-blur-md md:hidden"
       >
-        <div className="mx-auto flex max-w-3xl items-center justify-around px-2 py-2">
-          {NAV_ITEMS.map((item) => {
-            const active = pathname === item.href || pathname.startsWith(item.href + '/');
+        <div className="mx-auto flex max-w-lg items-center justify-around px-1 py-2">
+          {MOBILE_BOTTOM_NAV.map((item) => {
+            const active =
+              pathname === item.href ||
+              (item.href !== '/home' && pathname.startsWith(item.href + '/'));
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex min-w-[54px] flex-col items-center rounded-2xl px-2 py-1.5 text-[11px] font-bold transition ${
-                  active ? 'bg-pastelSky text-kuttyTeal' : 'text-gray-500 hover:bg-gray-50'
+                className={`flex min-w-[50px] flex-col items-center rounded-2xl px-2 py-1 text-[10px] font-bold transition ${
+                  active
+                    ? 'bg-pastelSky text-kuttyTeal'
+                    : 'text-gray-500 hover:bg-gray-50'
                 }`}
               >
                 <span className="text-lg leading-none">{item.icon}</span>
-                <span className="mt-1">{item.label}</span>
+                <span className="mt-0.5">{item.label}</span>
               </Link>
             );
           })}
