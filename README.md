@@ -1,7 +1,7 @@
 # Kutty's World (குட்டி உலகம்)
 
 **Little Hearts, Big Discoveries!**
-
+  
 Bilingual Tamil and English educational platform for children aged 1–6.
 
 ## Monorepo Structure
