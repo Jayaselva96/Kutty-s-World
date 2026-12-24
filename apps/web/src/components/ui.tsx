@@ -53,11 +53,3 @@ export function MascotBanner({
     </div>
   );
 }
-
-export function SampleNotice() {
-  return (
-    <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-800">
-      Sample UI preview data — database-driven CMS and live media will connect in Phases 3 &amp; 4.
-    </div>
-  );
-}

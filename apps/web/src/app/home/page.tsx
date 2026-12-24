@@ -363,8 +363,8 @@ export default function HomePage() {
         </div>
         <p className="mt-4 text-center text-xs font-medium text-gray-500">
           {lang === 'ta'
-            ? 'குறிப்பு: முழு ஆடியோ பாடல்கள் கட்டம் 4 இல் இணைக்கப்படும்.'
-            : 'Audio playback for full rhymes will be connected in Phase 4.'}
+            ? 'எந்தப் பாடலையும் தட்டி வரிகளுடனும் குரல் ஒலியுடனும் சேர்ந்து பாடலாம்.'
+            : 'Tap any song to sing along with bilingual lyrics and read-aloud audio.'}
         </p>
       </section>
 

@@ -1,8 +1,10 @@
-import express from 'express';
+import express, { type Request, type Response, type NextFunction } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import mongoose from 'mongoose';
 import { env } from './config/env';
 import { connectDatabase } from './config/database';
+import { cmsRouter } from './routes/cms';
 import { DEFAULT_VOICE_PROFILES, CONTENT_CATEGORIES } from '@kutty-world/shared-content';
 
 const app = express();
@@ -23,18 +25,31 @@ app.get('/api/v1/health', (_req, res) => {
     data: {
       status: 'ok',
       service: 'kutty-world-backend',
+      dbConnected: mongoose.connection.readyState === 1,
       timestamp: new Date().toISOString(),
     },
   });
 });
 
-// Metadata endpoints (Phase 1 baseline; DB-driven CMS arrives in Phase 3)
+// Metadata endpoints
 app.get('/api/v1/meta/categories', (_req, res) => {
   res.json({ success: true, data: CONTENT_CATEGORIES });
 });
 
 app.get('/api/v1/meta/voices', (_req, res) => {
   res.json({ success: true, data: DEFAULT_VOICE_PROFILES });
+});
+
+// Phase 3 CMS CRUD endpoints (MongoDB-backed)
+app.use('/api/v1', cmsRouter);
+
+// Global error handler
+app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  console.error('[kutty-world-backend] Unhandled error:', err);
+  res.status(500).json({
+    success: false,
+    error: { code: 'INTERNAL_ERROR', message: 'Something went wrong.' },
+  });
 });
 
 async function bootstrap() {

@@ -10,8 +10,10 @@ export interface ILearningItem extends Document {
   soundText?: string;
   colorHex?: string;
   image?: string;
+  audioUrl?: string;
   ageLevel: 1 | 2 | 3;
   isPremium: boolean;
+  status: 'published' | 'draft';
 }
 
 const learningItemSchema = new Schema<ILearningItem>(
@@ -30,10 +32,31 @@ const learningItemSchema = new Schema<ILearningItem>(
     soundText: { type: String },
     colorHex: { type: String },
     image: { type: String },
+    audioUrl: { type: String },
     ageLevel: { type: Number, enum: [1, 2, 3], default: 1 },
     isPremium: { type: Boolean, default: false },
+    status: { type: String, enum: ['published', 'draft'], default: 'published', index: true },
   },
   { timestamps: true }
+);
+
+export interface IStoryPage {
+  pageNumber: number;
+  textEn: string;
+  textTa: string;
+  emoji?: string;
+  image?: string;
+}
+
+const storyPageSchema = new Schema<IStoryPage>(
+  {
+    pageNumber: { type: Number, required: true },
+    textEn: { type: String, required: true },
+    textTa: { type: String, required: true },
+    emoji: { type: String },
+    image: { type: String },
+  },
+  { _id: false }
 );
 
 export interface IStory extends Document {
@@ -42,9 +65,15 @@ export interface IStory extends Document {
   titleTa: string;
   summaryEn: string;
   summaryTa: string;
+  moralEn?: string;
+  moralTa?: string;
+  icon?: string;
   image?: string;
+  audioUrl?: string;
+  pages: IStoryPage[];
   ageLevel: 1 | 2 | 3;
   isPremium: boolean;
+  status: 'published' | 'draft';
 }
 
 const storySchema = new Schema<IStory>(
@@ -54,9 +83,15 @@ const storySchema = new Schema<IStory>(
     titleTa: { type: String, required: true },
     summaryEn: { type: String, required: true },
     summaryTa: { type: String, required: true },
+    moralEn: { type: String },
+    moralTa: { type: String },
+    icon: { type: String },
     image: { type: String },
+    audioUrl: { type: String },
+    pages: { type: [storyPageSchema], default: [] },
     ageLevel: { type: Number, enum: [1, 2, 3], default: 1 },
     isPremium: { type: Boolean, default: false },
+    status: { type: String, enum: ['published', 'draft'], default: 'published', index: true },
   },
   { timestamps: true }
 );
@@ -67,8 +102,14 @@ export interface ISong extends Document {
   titleTa: string;
   language: 'ta' | 'en' | 'both';
   durationSec: number;
+  icon?: string;
   image?: string;
+  audioUrl?: string;
+  videoUrl?: string;
+  lyricsEn: string[];
+  lyricsTa: string[];
   isPremium: boolean;
+  status: 'published' | 'draft';
 }
 
 const songSchema = new Schema<ISong>(
@@ -78,10 +119,35 @@ const songSchema = new Schema<ISong>(
     titleTa: { type: String, required: true },
     language: { type: String, enum: ['ta', 'en', 'both'], default: 'both' },
     durationSec: { type: Number, default: 120 },
+    icon: { type: String },
     image: { type: String },
+    audioUrl: { type: String },
+    videoUrl: { type: String },
+    lyricsEn: { type: [String], default: [] },
+    lyricsTa: { type: [String], default: [] },
     isPremium: { type: Boolean, default: false },
+    status: { type: String, enum: ['published', 'draft'], default: 'published', index: true },
   },
   { timestamps: true }
+);
+
+export interface IActivityRecord {
+  id: string;
+  title: string;
+  category: string;
+  starsEarned: number;
+  completedAt: string;
+}
+
+const activityRecordSchema = new Schema<IActivityRecord>(
+  {
+    id: { type: String, required: true },
+    title: { type: String, required: true },
+    category: { type: String, required: true },
+    starsEarned: { type: Number, default: 1 },
+    completedAt: { type: String, required: true },
+  },
+  { _id: false }
 );
 
 export interface IChildProfile extends Document {
@@ -90,6 +156,8 @@ export interface IChildProfile extends Document {
   ageLevel: 1 | 2 | 3;
   stars: number;
   completedGames: string[];
+  completedActivities: string[];
+  recentHistory: IActivityRecord[];
   voiceMode: 'tamil_female' | 'english_female' | 'character';
   displayLang: 'both' | 'en' | 'ta';
   isPremium: boolean;
@@ -102,6 +170,8 @@ const childProfileSchema = new Schema<IChildProfile>(
     ageLevel: { type: Number, enum: [1, 2, 3], default: 1 },
     stars: { type: Number, default: 0 },
     completedGames: { type: [String], default: [] },
+    completedActivities: { type: [String], default: [] },
+    recentHistory: { type: [activityRecordSchema], default: [] },
     voiceMode: {
       type: String,
       enum: ['tamil_female', 'english_female', 'character'],

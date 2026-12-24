@@ -1,7 +1,7 @@
 # Kutty's World — Development Status
 *Little Hearts, Big Discoveries!*
 
-Last updated: Phase 2 Complete
+Last updated: Phase 3 Complete (CMS CRUD API + Interactive Web Wiring)
 
 ## Completed Phases
 
@@ -16,14 +16,19 @@ Last updated: Phase 2 Complete
   - Created `.env.example`, `.gitignore`, `tsconfig.base.json`.
 
 - **Phase 2 – Professional UI (Web)**
-  - Created reusable pastel UI components (`AppShell`, `FeatureCard`, `MascotBanner`, `SampleNotice`) with header, bottom navigation, and smooth transitions.
+  - Created reusable pastel UI components (`AppShell`, `FeatureCard`, `MascotBanner`) with header, bottom navigation, and smooth transitions.
   - Built all 17 screens in `apps/web`: Splash, Onboarding, Language Selection, Home, Tamil Learning, English Learning, Songs Library, Song Video Player, Stories Library, Story Reader, Vocabulary, Educational Games, Child Profile, Parent Dashboard, Premium Subscription, Settings, and Admin Dashboard.
   - All screens consistently use **Kutty's World** and **"Little Hearts, Big Discoveries!"**.
 
+- **Phase 3 – Content Management System & Interactive Wiring**
+  - Extended Mongoose schemas (`LearningItem`, `Story`, `Song`, `ChildProfile`) with bilingual story pages, morals, song lyrics, media URLs, publication status, and activity history.
+  - Added Zod-validated Express CRUD API routes (`/api/v1/learning-items`, `/api/v1/stories`, `/api/v1/songs`, `/api/v1/profile`, `/api/v1/cms/summary`) with `DB_UNAVAILABLE` protection when MongoDB is disconnected.
+  - Removed all `SampleNotice` preview banners from `apps/web` and wired Tamil/English learning, Stories Library & Reader, Songs Library & Sing-Along Player, Child Profile, and Admin CMS dashboard to the API client (with graceful local fallback), Web Speech API audio, and `progressStore`.
+
 ## Pending Phases
 
-- [ ] Phase 3 – Content Management System (MongoDB models, CRUD API, media upload)
-- [ ] Phase 4 – Voice and Audio System (TTS integration, caching, audio player)
+- [ ] Phase 3b – Media Upload & Admin RBAC Auth (Cloud object storage + JWT)
+- [ ] Phase 4 – Voice and Audio System (ElevenLabs/server TTS integration, caching)
 - [ ] Phase 5 – AI Content Generation Studio (Story, Song, Image, Video)
 - [ ] Phase 6 – Free and Premium System (Google Play Billing + Razorpay + server verification)
 - [ ] Phase 7 – Parent Dashboard (profiles, consent, screen time, favorites)
