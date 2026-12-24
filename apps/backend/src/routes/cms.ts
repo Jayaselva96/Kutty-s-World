@@ -1,7 +1,8 @@
 import { Router, type Request, type Response, type NextFunction } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
-import { ChildProfile, LearningItem, Song, Story } from '../models';
+import { LearningItem, Song, Story, Parent } from '../models';
+import { requireAdmin, requireAuth } from '../middleware/auth';
 
 export const cmsRouter = Router();
 
@@ -84,30 +85,6 @@ const songCreateSchema = z.object({
 
 const songUpdateSchema = songCreateSchema.partial().omit({ slug: true });
 
-const profileUpdateSchema = z.object({
-  name: z.string().trim().min(1).max(60).optional(),
-  age: z.number().int().min(1).max(10).optional(),
-  ageLevel: z.union([z.literal(1), z.literal(2), z.literal(3)]).optional(),
-  stars: z.number().int().min(0).max(100000).optional(),
-  completedGames: z.array(z.string().trim().max(80)).max(100).optional(),
-  completedActivities: z.array(z.string().trim().max(120)).max(200).optional(),
-  recentHistory: z
-    .array(
-      z.object({
-        id: z.string().trim().min(1).max(80),
-        title: z.string().trim().min(1).max(160),
-        category: z.string().trim().min(1).max(80),
-        starsEarned: z.number().int().min(0).max(100),
-        completedAt: z.string().trim().min(1).max(60),
-      })
-    )
-    .max(50)
-    .optional(),
-  voiceMode: z.enum(['tamil_female', 'english_female', 'character']).optional(),
-  displayLang: z.enum(['both', 'en', 'ta']).optional(),
-  isPremium: z.boolean().optional(),
-});
-
 function requireDb(_req: Request, res: Response, next: NextFunction): void {
   if (mongoose.connection.readyState !== 1) {
     res.status(503).json({
@@ -158,7 +135,7 @@ cmsRouter.get('/cms/summary', async (_req, res) => {
       LearningItem.countDocuments(),
       Story.countDocuments(),
       Song.countDocuments(),
-      ChildProfile.countDocuments(),
+      Parent.countDocuments(),
     ]);
     res.json({
       success: true,
@@ -202,7 +179,7 @@ cmsRouter.get('/learning-items/:slug', async (req, res) => {
   }
 });
 
-cmsRouter.post('/learning-items', async (req, res) => {
+cmsRouter.post('/learning-items', requireAuth, requireAdmin, async (req, res) => {
   const payload = parseBody(learningItemCreateSchema, req.body, res);
   if (!payload) return;
   try {
@@ -213,7 +190,7 @@ cmsRouter.post('/learning-items', async (req, res) => {
   }
 });
 
-cmsRouter.put('/learning-items/:slug', async (req, res) => {
+cmsRouter.put('/learning-items/:slug', requireAuth, requireAdmin, async (req, res) => {
   const payload = parseBody(learningItemUpdateSchema, req.body, res);
   if (!payload) return;
   try {
@@ -232,7 +209,7 @@ cmsRouter.put('/learning-items/:slug', async (req, res) => {
   }
 });
 
-cmsRouter.delete('/learning-items/:slug', async (req, res) => {
+cmsRouter.delete('/learning-items/:slug', requireAuth, requireAdmin, async (req, res) => {
   try {
     const deleted = await LearningItem.findOneAndDelete({ slug: req.params.slug }).lean();
     if (!deleted) {
@@ -273,7 +250,7 @@ cmsRouter.get('/stories/:slug', async (req, res) => {
   }
 });
 
-cmsRouter.post('/stories', async (req, res) => {
+cmsRouter.post('/stories', requireAuth, requireAdmin, async (req, res) => {
   const payload = parseBody(storyCreateSchema, req.body, res);
   if (!payload) return;
   try {
@@ -284,7 +261,7 @@ cmsRouter.post('/stories', async (req, res) => {
   }
 });
 
-cmsRouter.put('/stories/:slug', async (req, res) => {
+cmsRouter.put('/stories/:slug', requireAuth, requireAdmin, async (req, res) => {
   const payload = parseBody(storyUpdateSchema, req.body, res);
   if (!payload) return;
   try {
@@ -303,7 +280,7 @@ cmsRouter.put('/stories/:slug', async (req, res) => {
   }
 });
 
-cmsRouter.delete('/stories/:slug', async (req, res) => {
+cmsRouter.delete('/stories/:slug', requireAuth, requireAdmin, async (req, res) => {
   try {
     const deleted = await Story.findOneAndDelete({ slug: req.params.slug }).lean();
     if (!deleted) {
@@ -347,7 +324,7 @@ cmsRouter.get('/songs/:slug', async (req, res) => {
   }
 });
 
-cmsRouter.post('/songs', async (req, res) => {
+cmsRouter.post('/songs', requireAuth, requireAdmin, async (req, res) => {
   const payload = parseBody(songCreateSchema, req.body, res);
   if (!payload) return;
   try {
@@ -358,7 +335,7 @@ cmsRouter.post('/songs', async (req, res) => {
   }
 });
 
-cmsRouter.put('/songs/:slug', async (req, res) => {
+cmsRouter.put('/songs/:slug', requireAuth, requireAdmin, async (req, res) => {
   const payload = parseBody(songUpdateSchema, req.body, res);
   if (!payload) return;
   try {
@@ -377,7 +354,7 @@ cmsRouter.put('/songs/:slug', async (req, res) => {
   }
 });
 
-cmsRouter.delete('/songs/:slug', async (req, res) => {
+cmsRouter.delete('/songs/:slug', requireAuth, requireAdmin, async (req, res) => {
   try {
     const deleted = await Song.findOneAndDelete({ slug: req.params.slug }).lean();
     if (!deleted) {
@@ -385,41 +362,6 @@ cmsRouter.delete('/songs/:slug', async (req, res) => {
       return;
     }
     res.json({ success: true, data: { slug: req.params.slug, deleted: true } });
-  } catch (err) {
-    sendError(res, err);
-  }
-});
-
-// --- Default Child Profile ---
-cmsRouter.get('/profile', async (_req, res) => {
-  try {
-    let profile = await ChildProfile.findOne().sort({ createdAt: 1 }).lean();
-    if (!profile) {
-      const created = await ChildProfile.create({ name: 'Kutty', age: 3, ageLevel: 1, stars: 12 });
-      profile = created.toObject();
-    }
-    res.json({ success: true, data: profile });
-  } catch (err) {
-    sendError(res, err);
-  }
-});
-
-cmsRouter.put('/profile', async (req, res) => {
-  const payload = parseBody(profileUpdateSchema, req.body, res);
-  if (!payload) return;
-  try {
-    const existing = await ChildProfile.findOne().sort({ createdAt: 1 });
-    if (!existing) {
-      const created = await ChildProfile.create({ name: 'Kutty', age: 3, ageLevel: 1, ...payload });
-      res.json({ success: true, data: created });
-      return;
-    }
-    const updated = await ChildProfile.findByIdAndUpdate(
-      existing._id,
-      { $set: payload },
-      { new: true, runValidators: true }
-    ).lean();
-    res.json({ success: true, data: updated });
   } catch (err) {
     sendError(res, err);
   }

@@ -131,6 +131,42 @@ const songSchema = new Schema<ISong>(
   { timestamps: true }
 );
 
+export interface IParent extends Document {
+  fullName: string;
+  email: string;
+  passwordHash: string;
+  role: 'parent' | 'admin';
+  acceptedTermsAt: Date;
+  activeChildId?: mongoose.Types.ObjectId;
+  tokenVersion: number;
+  resetPasswordTokenHash?: string;
+  resetPasswordExpiresAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const parentSchema = new Schema<IParent>(
+  {
+    fullName: { type: String, required: true, trim: true, maxlength: 100 },
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+      index: true,
+    },
+    passwordHash: { type: String, required: true, select: false },
+    role: { type: String, enum: ['parent', 'admin'], default: 'parent' },
+    acceptedTermsAt: { type: Date, required: true },
+    activeChildId: { type: Schema.Types.ObjectId, ref: 'ChildProfile' },
+    tokenVersion: { type: Number, default: 0 },
+    resetPasswordTokenHash: { type: String, select: false },
+    resetPasswordExpiresAt: { type: Date, select: false },
+  },
+  { timestamps: true }
+);
+
 export interface IActivityRecord {
   id: string;
   title: string;
@@ -151,9 +187,11 @@ const activityRecordSchema = new Schema<IActivityRecord>(
 );
 
 export interface IChildProfile extends Document {
+  parentId?: mongoose.Types.ObjectId;
   name: string;
   age: number;
   ageLevel: 1 | 2 | 3;
+  avatar: string;
   stars: number;
   completedGames: string[];
   completedActivities: string[];
@@ -161,14 +199,18 @@ export interface IChildProfile extends Document {
   voiceMode: 'tamil_female' | 'english_female' | 'character';
   displayLang: 'both' | 'en' | 'ta';
   isPremium: boolean;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 const childProfileSchema = new Schema<IChildProfile>(
   {
-    name: { type: String, required: true, default: 'Kutty' },
-    age: { type: Number, default: 3 },
+    parentId: { type: Schema.Types.ObjectId, ref: 'Parent', index: true },
+    name: { type: String, required: true, trim: true, default: 'Kutty', maxlength: 60 },
+    age: { type: Number, min: 1, max: 10, default: 3 },
     ageLevel: { type: Number, enum: [1, 2, 3], default: 1 },
-    stars: { type: Number, default: 0 },
+    avatar: { type: String, default: '😊', maxlength: 16 },
+    stars: { type: Number, min: 0, default: 0 },
     completedGames: { type: [String], default: [] },
     completedActivities: { type: [String], default: [] },
     recentHistory: { type: [activityRecordSchema], default: [] },
@@ -183,6 +225,43 @@ const childProfileSchema = new Schema<IChildProfile>(
   { timestamps: true }
 );
 
+childProfileSchema.index({ parentId: 1, createdAt: 1 });
+
+export interface ILearningProgress extends Document {
+  parentId: mongoose.Types.ObjectId;
+  childId: mongoose.Types.ObjectId;
+  stars: number;
+  completedActivities: string[];
+  completedGames: string[];
+  storiesRead: string[];
+  songsCompleted: string[];
+  recentHistory: IActivityRecord[];
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const learningProgressSchema = new Schema<ILearningProgress>(
+  {
+    parentId: { type: Schema.Types.ObjectId, ref: 'Parent', required: true, index: true },
+    childId: {
+      type: Schema.Types.ObjectId,
+      ref: 'ChildProfile',
+      required: true,
+      unique: true,
+      index: true,
+    },
+    stars: { type: Number, min: 0, default: 0 },
+    completedActivities: { type: [String], default: [] },
+    completedGames: { type: [String], default: [] },
+    storiesRead: { type: [String], default: [] },
+    songsCompleted: { type: [String], default: [] },
+    recentHistory: { type: [activityRecordSchema], default: [] },
+  },
+  { timestamps: true }
+);
+
+learningProgressSchema.index({ parentId: 1, childId: 1 }, { unique: true });
+
 export const LearningItem =
   mongoose.models.LearningItem || mongoose.model<ILearningItem>('LearningItem', learningItemSchema);
 
@@ -190,5 +269,11 @@ export const Story = mongoose.models.Story || mongoose.model<IStory>('Story', st
 
 export const Song = mongoose.models.Song || mongoose.model<ISong>('Song', songSchema);
 
+export const Parent = mongoose.models.Parent || mongoose.model<IParent>('Parent', parentSchema);
+
 export const ChildProfile =
   mongoose.models.ChildProfile || mongoose.model<IChildProfile>('ChildProfile', childProfileSchema);
+
+export const LearningProgress =
+  mongoose.models.LearningProgress ||
+  mongoose.model<ILearningProgress>('LearningProgress', learningProgressSchema);

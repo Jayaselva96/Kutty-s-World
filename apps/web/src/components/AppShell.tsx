@@ -1,9 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { DisplayLanguage } from '@/data/homepageData';
+import { useAuth } from '@/lib/authContext';
 import { loadProgress, updateProgress } from '@/lib/progressStore';
 import { playTap, stopSpeaking } from '@/lib/audioEngine';
 
@@ -46,12 +47,20 @@ export function AppShell({
   fullWidth?: boolean;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { status: authStatus, parent, logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [internalLang, setInternalLang] = useState<DisplayLanguage>('both');
-  const [stars, setStars] = useState(12);
+  const [stars, setStars] = useState(0);
   const [muted, setMuted] = useState(false);
 
   const activeLang = language ?? internalLang;
+
+  const handleLogout = async () => {
+    setMenuOpen(false);
+    await logout();
+    router.push('/home');
+  };
 
   useEffect(() => {
     const sync = () => {
@@ -196,12 +205,33 @@ export function AppShell({
               ))}
             </div>
 
-            <Link
-              href="/profile"
-              className="hidden rounded-full bg-kuttyCoral px-3.5 py-1.5 text-xs font-extrabold text-white shadow-sm transition hover:brightness-95 sm:inline-flex"
-            >
-              {activeLang === 'ta' ? 'உள்நுழைக' : 'Login / Register'}
-            </Link>
+            {authStatus === 'loading' ? (
+              <span className="hidden h-7 w-24 animate-pulse rounded-full bg-gray-100 sm:inline-flex" />
+            ) : authStatus === 'authenticated' && parent ? (
+              <div className="hidden items-center gap-1.5 sm:inline-flex">
+                <Link
+                  href="/parent"
+                  className="rounded-full bg-pastelMint px-3.5 py-1.5 text-xs font-extrabold text-kuttyTeal shadow-sm transition hover:brightness-95"
+                  title={parent.email}
+                >
+                  {activeLang === 'ta' ? 'கணக்கு' : 'Account'}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => void handleLogout()}
+                  className="rounded-full bg-rose-50 px-3 py-1.5 text-xs font-extrabold text-rose-700 transition hover:bg-rose-100"
+                >
+                  {activeLang === 'ta' ? 'வெளியேறு' : 'Logout'}
+                </button>
+              </div>
+            ) : (
+              <Link
+                href="/login"
+                className="hidden rounded-full bg-kuttyCoral px-3.5 py-1.5 text-xs font-extrabold text-white shadow-sm transition hover:brightness-95 sm:inline-flex"
+              >
+                {activeLang === 'ta' ? 'உள்நுழைக' : 'Login / Register'}
+              </Link>
+            )}
 
             <button
               type="button"
@@ -265,20 +295,41 @@ export function AppShell({
             </div>
 
             <div className="mt-3 flex gap-2">
-              <Link
-                href="/profile"
-                onClick={() => setMenuOpen(false)}
-                className="flex-1 rounded-2xl bg-kuttyCoral px-4 py-2.5 text-center text-sm font-extrabold text-white shadow-sm"
-              >
-                {activeLang === 'ta' ? 'உள்நுழைக / பதிவு' : 'Login / Register'}
-              </Link>
-              <Link
-                href="/parent"
-                onClick={() => setMenuOpen(false)}
-                className="rounded-2xl bg-pastelLavender px-4 py-2.5 text-center text-sm font-extrabold text-purple-800"
-              >
-                {activeLang === 'ta' ? 'பெற்றோர்' : 'Parent'}
-              </Link>
+              {authStatus === 'authenticated' && parent ? (
+                <>
+                  <Link
+                    href="/parent"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex-1 rounded-2xl bg-pastelMint px-4 py-2.5 text-center text-sm font-extrabold text-kuttyTeal shadow-sm"
+                  >
+                    {activeLang === 'ta' ? 'பெற்றோர் பலகை' : 'Parent Dashboard'}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => void handleLogout()}
+                    className="rounded-2xl bg-rose-50 px-4 py-2.5 text-center text-sm font-extrabold text-rose-700"
+                  >
+                    {activeLang === 'ta' ? 'வெளியேறு' : 'Logout'}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link
+                    href="/login"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex-1 rounded-2xl bg-kuttyCoral px-4 py-2.5 text-center text-sm font-extrabold text-white shadow-sm"
+                  >
+                    {activeLang === 'ta' ? 'உள்நுழைக' : 'Login'}
+                  </Link>
+                  <Link
+                    href="/register"
+                    onClick={() => setMenuOpen(false)}
+                    className="flex-1 rounded-2xl bg-pastelLavender px-4 py-2.5 text-center text-sm font-extrabold text-purple-800"
+                  >
+                    {activeLang === 'ta' ? 'பதிவு செய்க' : 'Register'}
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         )}

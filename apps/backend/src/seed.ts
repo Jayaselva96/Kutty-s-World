@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import mongoose from 'mongoose';
 import { connectDatabase } from './config/database';
-import { LearningItem, Story, Song, ChildProfile } from './models';
+import { LearningItem, Story, Song } from './models';
 
 const SEED_ITEMS = [
   { slug: 'dog', category: 'animals', group: 'domestic', en: 'Dog', ta: 'நாய்', emoji: '🐶', soundText: 'Bow wow!', ageLevel: 1, isPremium: false },
@@ -274,13 +274,8 @@ async function runSeed() {
     await Song.updateOne({ slug: song.slug }, { $set: song }, { upsert: true });
   }
 
-  const existingProfile = await ChildProfile.findOne({ name: 'Kutty' });
-  if (!existingProfile) {
-    await ChildProfile.create({ name: 'Kutty', age: 3, ageLevel: 1, stars: 12 });
-  }
-
   console.log(
-    `[seed] Seeded ${SEED_ITEMS.length} learning items, ${SEED_STORIES.length} stories, ${SEED_SONGS.length} songs, and default child profile.`
+    `[seed] Seeded ${SEED_ITEMS.length} learning items, ${SEED_STORIES.length} stories, and ${SEED_SONGS.length} songs.`
   );
   await mongoose.disconnect();
 }

@@ -65,7 +65,10 @@ export default function StoryReaderPage({ params }: { params: { id: string } }) 
       setPageIdx((i) => i + 1);
     } else if (!completedBanner) {
       playCelebration(muted);
-      awardStars(`Read "${story.titleEn}"`, 'Stories', 3);
+      awardStars(`Read "${story.titleEn}"`, 'Stories', 3, undefined, {
+        storySlug: story.slug,
+        activityKey: `story:${story.slug}`,
+      });
       setCompletedBanner(true);
     }
   };

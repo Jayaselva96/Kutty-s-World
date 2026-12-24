@@ -78,7 +78,10 @@ export default function SongPlayerPage({ params }: { params: { id: string } }) {
         stopPlayback();
         setActiveLine(0);
         playCelebration(muted);
-        awardStars(`Sang "${song.titleEn}"`, 'Songs', 2);
+        awardStars(`Sang "${song.titleEn}"`, 'Songs', 2, undefined, {
+          songSlug: song.slug,
+          activityKey: `song:${song.slug}`,
+        });
         setCompletedToast(true);
         setTimeout(() => setCompletedToast(false), 3000);
         return;

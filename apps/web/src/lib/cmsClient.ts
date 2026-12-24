@@ -10,7 +10,6 @@ import {
   type StoryRecord,
 } from '@/data/mediaCatalog';
 import { ANIMALS_DATA, COLORS_DATA, FRUITS_VEGETABLES_DATA, SHAPES_DATA } from '@/data/learningData';
-import type { KuttyProgressState } from './progressStore';
 
 export type DataSource = 'api' | 'local';
 
@@ -28,10 +27,9 @@ interface ApiEnvelope<T> {
   error?: { code?: string; message?: string };
 }
 
-const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:4000/api/v1').replace(
-  /\/+$/,
-  ''
-);
+const API_BASE = (
+  process.env.NEXT_PUBLIC_API_BASE_URL ?? 'https://kutty-s-world.onrender.com/api/v1'
+).replace(/\/+$/, '');
 
 async function apiFetch<T>(
   path: string,
@@ -214,23 +212,4 @@ export async function deleteLearningItem(slug: string) {
     `/learning-items/${encodeURIComponent(slug)}`,
     { method: 'DELETE' }
   );
-}
-
-export async function syncProfileToBackend(progress: KuttyProgressState): Promise<boolean> {
-  const res = await apiFetch('/profile', {
-    method: 'PUT',
-    body: JSON.stringify({
-      name: progress.childName,
-      age: progress.childAge,
-      ageLevel: progress.ageLevel,
-      stars: progress.stars,
-      completedGames: progress.completedGames,
-      completedActivities: progress.completedActivities,
-      recentHistory: progress.recentHistory.slice(0, 20),
-      voiceMode: progress.voiceMode,
-      displayLang: progress.displayLang,
-      isPremium: progress.isPremium,
-    }),
-  });
-  return res.ok;
 }

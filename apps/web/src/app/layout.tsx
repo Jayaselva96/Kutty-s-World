@@ -31,10 +31,14 @@ export const metadata: Metadata = {
   ],
 };
 
+import { AuthProvider } from '@/lib/authContext';
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${nunito.variable} ${notoSansTamil.variable}`}>
-      <body className="font-sans antialiased">{children}</body>
+      <body className="font-sans antialiased">
+        <AuthProvider>{children}</AuthProvider>
+      </body>
     </html>
   );
 }

@@ -13,12 +13,16 @@ export interface ActivityRecord {
 }
 
 export interface KuttyProgressState {
+  childId?: string;
   childName: string;
   childAge: number;
   ageLevel: AgeLevel;
+  avatar?: string;
   stars: number;
   completedGames: string[];
   completedActivities: string[];
+  storiesRead: string[];
+  songsCompleted: string[];
   recentHistory: ActivityRecord[];
   voiceMode: VoiceMode;
   muted: boolean;
@@ -26,61 +30,157 @@ export interface KuttyProgressState {
   displayLang: 'both' | 'en' | 'ta';
 }
 
-const STORAGE_KEY = 'kutty-world-progress-v1';
+export interface RemoteProgressPayload {
+  stars: number;
+  completedActivities: string[];
+  completedGames: string[];
+  storiesRead: string[];
+  songsCompleted: string[];
+  recentHistory: ActivityRecord[];
+}
+
+const GUEST_STORAGE_KEY = 'kutty-world-progress-v1';
 
 export const DEFAULT_PROGRESS: KuttyProgressState = {
   childName: 'Kutty',
   childAge: 3,
   ageLevel: 1,
-  stars: 12,
+  avatar: '😊',
+  stars: 0,
   completedGames: [],
   completedActivities: [],
-  recentHistory: [
-    {
-      id: 'welcome-1',
-      title: 'Welcome to Kutty’s World',
-      category: 'Getting Started',
-      starsEarned: 2,
-      completedAt: new Date().toISOString(),
-    },
-  ],
+  storiesRead: [],
+  songsCompleted: [],
+  recentHistory: [],
   voiceMode: 'english_female',
   muted: false,
   isPremium: false,
   displayLang: 'both',
 };
 
-export function loadProgress(): KuttyProgressState {
+let activeAuthChildId: string | null = null;
+let activeAuthState: KuttyProgressState | null = null;
+let remoteSyncTimer: ReturnType<typeof setTimeout> | null = null;
+let remoteSyncHandler: ((childId: string, state: KuttyProgressState) => void) | null = null;
+
+function normalizeState(raw: Partial<KuttyProgressState>): KuttyProgressState {
+  return {
+    ...DEFAULT_PROGRESS,
+    ...raw,
+    completedGames: Array.isArray(raw.completedGames) ? raw.completedGames : [],
+    completedActivities: Array.isArray(raw.completedActivities) ? raw.completedActivities : [],
+    storiesRead: Array.isArray(raw.storiesRead) ? raw.storiesRead : [],
+    songsCompleted: Array.isArray(raw.songsCompleted) ? raw.songsCompleted : [],
+    recentHistory: Array.isArray(raw.recentHistory) ? raw.recentHistory : [],
+  };
+}
+
+function emitProgressUpdated(next: KuttyProgressState): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent('kutty-progress-updated', { detail: next }));
+}
+
+export function registerRemoteSync(
+  handler: ((childId: string, state: KuttyProgressState) => void) | null
+): void {
+  remoteSyncHandler = handler;
+}
+
+export function hydrateAuthenticatedProgress(state: KuttyProgressState): void {
+  if (!state.childId) return;
+  if (remoteSyncTimer) {
+    clearTimeout(remoteSyncTimer);
+    remoteSyncTimer = null;
+  }
+  activeAuthChildId = state.childId;
+  activeAuthState = normalizeState(state);
+  emitProgressUpdated(activeAuthState);
+}
+
+export function clearAuthenticatedProgress(): void {
+  if (remoteSyncTimer) {
+    clearTimeout(remoteSyncTimer);
+    remoteSyncTimer = null;
+  }
+  activeAuthChildId = null;
+  activeAuthState = null;
+  emitProgressUpdated(loadGuestProgress());
+}
+
+export function loadGuestProgress(): KuttyProgressState {
   if (typeof window === 'undefined') return DEFAULT_PROGRESS;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(GUEST_STORAGE_KEY);
     if (!raw) return DEFAULT_PROGRESS;
-    const parsed = JSON.parse(raw) as Partial<KuttyProgressState>;
-    return {
-      ...DEFAULT_PROGRESS,
-      ...parsed,
-      completedGames: Array.isArray(parsed.completedGames) ? parsed.completedGames : [],
-      completedActivities: Array.isArray(parsed.completedActivities)
-        ? parsed.completedActivities
-        : [],
-      recentHistory: Array.isArray(parsed.recentHistory)
-        ? parsed.recentHistory
-        : DEFAULT_PROGRESS.recentHistory,
-    };
+    return normalizeState(JSON.parse(raw) as Partial<KuttyProgressState>);
   } catch {
     return DEFAULT_PROGRESS;
   }
 }
 
-export function saveProgress(next: KuttyProgressState): KuttyProgressState {
-  if (typeof window === 'undefined') return next;
+export function getGuestProgressForMigration(): RemoteProgressPayload | null {
+  const guest = loadGuestProgress();
+  const hasData =
+    guest.stars > 0 ||
+    guest.completedActivities.length > 0 ||
+    guest.completedGames.length > 0 ||
+    guest.storiesRead.length > 0 ||
+    guest.songsCompleted.length > 0 ||
+    guest.recentHistory.length > 0;
+  if (!hasData) return null;
+  return {
+    stars: guest.stars,
+    completedActivities: guest.completedActivities,
+    completedGames: guest.completedGames,
+    storiesRead: guest.storiesRead,
+    songsCompleted: guest.songsCompleted,
+    recentHistory: guest.recentHistory.slice(0, 50),
+  };
+}
+
+export function clearGuestProgress(): void {
+  if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    window.dispatchEvent(new CustomEvent('kutty-progress-updated', { detail: next }));
+    window.localStorage.removeItem(GUEST_STORAGE_KEY);
   } catch {
     // Ignore storage errors
   }
-  return next;
+}
+
+export function loadProgress(): KuttyProgressState {
+  if (activeAuthChildId && activeAuthState) {
+    return activeAuthState;
+  }
+  return loadGuestProgress();
+}
+
+export function saveProgress(next: KuttyProgressState, skipRemote = false): KuttyProgressState {
+  const normalized = normalizeState(next);
+
+  if (activeAuthChildId && activeAuthState) {
+    activeAuthState = { ...normalized, childId: activeAuthChildId };
+    emitProgressUpdated(activeAuthState);
+
+    if (!skipRemote && remoteSyncHandler) {
+      const targetChildId = activeAuthChildId;
+      const snapshot = activeAuthState;
+      if (remoteSyncTimer) clearTimeout(remoteSyncTimer);
+      remoteSyncTimer = setTimeout(() => {
+        remoteSyncHandler?.(targetChildId, snapshot);
+      }, 450);
+    }
+    return activeAuthState;
+  }
+
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(GUEST_STORAGE_KEY, JSON.stringify(normalized));
+    } catch {
+      // Ignore storage errors
+    }
+    emitProgressUpdated(normalized);
+  }
+  return normalized;
 }
 
 export function updateProgress(
@@ -95,13 +195,29 @@ export function awardStars(
   title: string,
   category: string,
   starsEarned: number,
-  gameId?: string
+  gameId?: string,
+  meta?: { storySlug?: string; songSlug?: string; activityKey?: string }
 ): KuttyProgressState {
   return updateProgress((prev) => {
     const completedGames =
       gameId && !prev.completedGames.includes(gameId)
         ? [...prev.completedGames, gameId]
         : prev.completedGames;
+
+    const storiesRead =
+      meta?.storySlug && !prev.storiesRead.includes(meta.storySlug)
+        ? [...prev.storiesRead, meta.storySlug]
+        : prev.storiesRead;
+
+    const songsCompleted =
+      meta?.songSlug && !prev.songsCompleted.includes(meta.songSlug)
+        ? [...prev.songsCompleted, meta.songSlug]
+        : prev.songsCompleted;
+
+    const activityKey = meta?.activityKey ?? `${category}:${title}`;
+    const completedActivities = !prev.completedActivities.includes(activityKey)
+      ? [...prev.completedActivities, activityKey].slice(-250)
+      : prev.completedActivities;
 
     const record: ActivityRecord = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
@@ -115,7 +231,10 @@ export function awardStars(
       ...prev,
       stars: prev.stars + starsEarned,
       completedGames,
-      recentHistory: [record, ...prev.recentHistory].slice(0, 20),
+      completedActivities,
+      storiesRead,
+      songsCompleted,
+      recentHistory: [record, ...prev.recentHistory].slice(0, 50),
     };
   });
 }
