@@ -4,24 +4,26 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { DisplayLanguage } from '@/data/homepageData';
+import { loadProgress, updateProgress } from '@/lib/progressStore';
+import { playTap, stopSpeaking } from '@/lib/audioEngine';
 
 const DESKTOP_NAV = [
   { href: '/home', en: 'Home', ta: 'முகப்பு', icon: '🏠' },
-  { href: '/learn/tamil', en: 'Tamil Learning', ta: 'தமிழ்', icon: 'அ' },
-  { href: '/learn/english', en: 'English Learning', ta: 'ஆங்கிலம்', icon: 'A' },
+  { href: '/learn/tamil', en: 'Tamil', ta: 'தமிழ்', icon: 'அ' },
+  { href: '/learn/english', en: 'English', ta: 'ஆங்கிலம்', icon: 'A' },
+  { href: '/vocabulary', en: 'Explore', ta: 'கற்றுக்கொள்', icon: '🐾' },
+  { href: '/games', en: 'Games', ta: 'விளையாட்டு', icon: '🎮' },
   { href: '/stories', en: 'Stories', ta: 'கதைகள்', icon: '📖' },
   { href: '/songs', en: 'Songs', ta: 'பாடல்கள்', icon: '🎵' },
-  { href: '/games', en: 'Games', ta: 'விளையாட்டு', icon: '🎮' },
-  { href: '/vocabulary', en: 'Vocabulary', ta: 'சொற்கள்', icon: '🍎' },
 ];
 
 const MOBILE_BOTTOM_NAV = [
   { href: '/home', label: 'Home', icon: '🏠' },
-  { href: '/learn/tamil', label: 'Tamil', icon: 'அ' },
-  { href: '/learn/english', label: 'English', icon: 'A' },
+  { href: '/vocabulary', label: 'Explore', icon: '🐾' },
+  { href: '/games', label: 'Games', icon: '🎮' },
   { href: '/stories', label: 'Stories', icon: '📖' },
   { href: '/songs', label: 'Songs', icon: '🎵' },
-  { href: '/games', label: 'Games', icon: '🎮' },
+  { href: '/parent', label: 'Parent', icon: '👨‍👩‍👧' },
 ];
 
 export function AppShell({
@@ -46,10 +48,19 @@ export function AppShell({
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [internalLang, setInternalLang] = useState<DisplayLanguage>('both');
+  const [stars, setStars] = useState(12);
+  const [muted, setMuted] = useState(false);
 
   const activeLang = language ?? internalLang;
 
   useEffect(() => {
+    const sync = () => {
+      const p = loadProgress();
+      setStars(p.stars);
+      setMuted(p.muted);
+    };
+    sync();
+    window.addEventListener('kutty-progress-updated', sync);
     try {
       const saved = window.localStorage.getItem('kutty-display-lang');
       if (saved === 'en' || saved === 'ta' || saved === 'both') {
@@ -62,6 +73,7 @@ export function AppShell({
     } catch {
       // Ignore storage access errors
     }
+    return () => window.removeEventListener('kutty-progress-updated', sync);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -73,6 +85,16 @@ export function AppShell({
     } catch {
       // Ignore storage access errors
     }
+    updateProgress((prev) => ({ ...prev, displayLang: next }));
+    playTap(muted);
+  };
+
+  const toggleMute = () => {
+    const nextMuted = !muted;
+    setMuted(nextMuted);
+    if (nextMuted) stopSpeaking();
+    updateProgress((prev) => ({ ...prev, muted: nextMuted }));
+    if (!nextMuted) playTap(false);
   };
 
   return (
@@ -129,6 +151,24 @@ export function AppShell({
           </nav>
 
           <div className="flex items-center gap-2">
+            <Link
+              href="/parent"
+              className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-3 py-1.5 text-xs font-black text-amber-700 shadow-sm transition hover:scale-105"
+              title="Earned Stars"
+            >
+              <span>⭐</span>
+              <span>{stars}</span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={toggleMute}
+              aria-label={muted ? 'Unmute audio' : 'Mute audio'}
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-pastelLavender text-base shadow-sm transition hover:scale-105"
+            >
+              {muted ? '🔇' : '🔊'}
+            </button>
+
             <div
               role="group"
               aria-label="Language selector"
